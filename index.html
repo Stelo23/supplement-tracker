@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>STACK — Supplement Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --accent: #00e5a0;
+    --accent2: #ff6b35;
+    --accent3: #7b61ff;
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --border: rgba(255,255,255,0.07);
+    --glow: rgba(0,229,160,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,229,160,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 10% 80%, rgba(123,97,255,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding-bottom: 100px; }
+
+  /* HEADER */
+  .header {
+    padding: 20px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(20px);
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .date-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* DAY TYPE SELECTOR */
+  .day-selector {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .day-btn {
+    padding: 8px 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .day-btn .day-icon { font-size: 16px; display: block; margin-bottom: 3px; }
+
+  .day-btn.active {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.12);
+    color: var(--accent);
+    box-shadow: 0 0 16px rgba(0,229,160,0.15);
+  }
+
+  .day-btn:not(.active):hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+
+  /* PROGRESS BAR */
+  .progress-section { padding: 16px 20px 0; }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-label { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+  .progress-count { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent); font-weight: 600; }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* TIMELINE */
+  .timeline { padding: 20px 20px 0; }
+
+  .time-block { margin-bottom: 20px; }
+
+  .time-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .time-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .time-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .time-tag.wake { background: rgba(255,107,53,0.15); color: var(--accent2); border: 1px solid rgba(255,107,53,0.3); }
+  .time-tag.pre { background: rgba(123,97,255,0.15); color: var(--accent3); border: 1px solid rgba(123,97,255,0.3); }
+  .time-tag.intra { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .time-tag.post { background: rgba(255,107,53,0.15); color: var(--accent2); border: 1px solid rgba(255,107,53,0.3); }
+  .time-tag.morning { background: rgba(255,220,80,0.12); color: #ffd840; border: 1px solid rgba(255,220,80,0.2); }
+  .time-tag.evening { background: rgba(123,97,255,0.15); color: var(--accent3); border: 1px solid rgba(123,97,255,0.3); }
+  .time-tag.bed { background: rgba(100,100,150,0.2); color: #9090c0; border: 1px solid rgba(100,100,150,0.3); }
+
+  /* SUPPLEMENT CARD */
+  .supp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .supp-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .supp-card.checked { background: rgba(0,229,160,0.04); border-color: rgba(0,229,160,0.2); }
+  .supp-card.checked::before { opacity: 1; }
+
+  .supp-card:active { transform: scale(0.98); }
+
+  .check-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .supp-card.checked .check-circle {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,229,160,0.4);
+    transform: scale(1.1);
+  }
+
+  .check-circle svg { opacity: 0; transition: opacity 0.2s; }
+  .supp-card.checked .check-circle svg { opacity: 1; }
+
+  .supp-info { flex: 1; min-width: 0; }
+
+  .supp-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+    transition: color 0.2s;
+  }
+
+  .supp-card.checked .supp-name { color: var(--muted); text-decoration: line-through; }
+
+  .supp-dose {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .supp-why {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  .supp-emoji { font-size: 20px; flex-shrink: 0; }
+
+  /* NOTIFICATION BUTTON */
+  .notify-bar {
+    margin: 0 20px 20px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, rgba(0,229,160,0.1), rgba(123,97,255,0.1));
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .notify-text { font-size: 13px; color: var(--text); font-weight: 500; }
+  .notify-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .notify-btn {
+    padding: 9px 18px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .notify-btn:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(0,229,160,0.3); }
+  .notify-btn.enabled { background: var(--surface2); color: var(--accent); border: 1px solid rgba(0,229,160,0.3); }
+
+  /* RESET BUTTON */
+  .reset-btn {
+    display: block;
+    margin: 0 20px 20px;
+    width: calc(100% - 40px);
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover { border-color: rgba(255,107,53,0.4); color: var(--accent2); }
+
+  /* ALERT POPUP */
+  .alert-popup {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-120px);
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    padding: 16px 20px;
+    max-width: 360px;
+    width: calc(100% - 32px);
+    z-index: 1000;
+    box-shadow: 0 8px 40px rgba(0,229,160,0.2);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .alert-popup.show { transform: translateX(-50%) translateY(0); }
+
+  .alert-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .alert-body { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+  .alert-close {
+    position: absolute;
+    top: 12px; right: 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  /* SECTION DIVIDER */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 24px 20px 16px;
+  }
+
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-text { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state .big { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* COMPLETION BANNER */
+  .complete-banner {
+    margin: 0 20px 20px;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(0,229,160,0.15), rgba(123,97,255,0.15));
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 16px;
+    text-align: center;
+    display: none;
+  }
+
+  .complete-banner.show { display: block; }
+  .complete-banner .big { font-size: 40px; margin-bottom: 8px; }
+  .complete-banner h3 { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; color: var(--accent); margin-bottom: 4px; }
+  .complete-banner p { font-size: 13px; color: var(--muted); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">STACK</div>
+      <div class="date-badge" id="dateLabel"></div>
+    </div>
+    <div class="day-selector">
+      <button class="day-btn active" onclick="setDay('double')" id="btn-double">
+        <span class="day-icon">⚡</span>Double
+      </button>
+      <button class="day-btn" onclick="setDay('lift')" id="btn-lift">
+        <span class="day-icon">🏋️</span>Lift
+      </button>
+      <button class="day-btn" onclick="setDay('mt')" id="btn-mt">
+        <span class="day-icon">🥊</span>Muay Thai
+      </button>
+      <button class="day-btn" onclick="setDay('rest')" id="btn-rest">
+        <span class="day-icon">🚶</span>Rest
+      </button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="progress-info">
+      <span class="progress-label">Today's Stack</span>
+      <span class="progress-count" id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- NOTIFY BAR -->
+  <div style="margin-top:16px;">
+    <div class="notify-bar">
+      <div>
+        <div class="notify-text">🔔 Supplement Alerts</div>
+        <div class="notify-sub">Get notified when it's time to dose</div>
+      </div>
+      <button class="notify-btn" id="notifyBtn" onclick="toggleNotifications()">Enable</button>
+    </div>
+  </div>
+
+  <!-- COMPLETE BANNER -->
+  <div class="complete-banner" id="completeBanner">
+    <div class="big">🔥</div>
+    <h3>Stack Complete</h3>
+    <p>Every supplement checked. You're dialed in for today.</p>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline" id="timeline"></div>
+
+  <!-- RESET -->
+  <button class="reset-btn" onclick="resetDay()">↺ Reset Today</button>
+
+</div>
+
+<!-- ALERT POPUP -->
+<div class="alert-popup" id="alertPopup">
+  <button class="alert-close" onclick="closeAlert()">✕</button>
+  <div class="alert-title" id="alertTitle">TIME TO DOSE</div>
+  <div class="alert-body" id="alertBody"></div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const SCHEDULES = {
+  double: {
+    label: "Double Session Day",
+    subtitle: "Mon & Fri — Upper/Lower Lift + Muay Thai",
+    blocks: [
+      {
+        time: "4:00 AM", tag: "wake", tagLabel: "Wake",
+        items: [
+          { emoji: "💊", name: "EAAs", dose: "1 serving", why: "Muscle preservation — protects muscle while fasted" },
+          { emoji: "⚡", name: "Creatine Monohydrate", dose: "5g", why: "Power output — saturate daily for best results" },
+          { emoji: "🔥", name: "Beta-Alanine", dose: "2g", why: "Endurance buffer — expect the tingle, it's working" },
+          { emoji: "🫙", name: "L-Carnitine (Liquid)", dose: "300mg", why: "Fat mobilization — shuttles fatty acids for fuel" },
+        ]
+      },
+      {
+        time: "During Lift", tag: "intra", tagLabel: "Intra",
+        items: [
+          { emoji: "💊", name: "EAAs (continue sipping)", dose: "remainder", why: "Intra-workout muscle protection during heavy lifts" },
+        ]
+      },
+      {
+        time: "~5:50 AM — In Car", tag: "post", tagLabel: "Bridge",
+        items: [
+          { emoji: "🥛", name: "ISO100 Hydrolyzed Protein", dose: "25–40g", why: "Rapid absorption between sessions — critical on double days" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 1 of 3)", why: "Nutrient partitioning — take with shake, drives fat loss" },
+        ]
+      },
+      {
+        time: "Post-Muay Thai — BREAKFAST", tag: "morning", tagLabel: "Breakfast",
+        items: [
+          { emoji: "🥩", name: "Whole food protein meal", dose: "40–50g protein + carbs", why: "Primary meal of the day — your most important nutrition window" },
+          { emoji: "☀️", name: "D3 5000 IU", dose: "1 cap", why: "Strength, immunity, mood — critical in Michigan winters" },
+          { emoji: "🦴", name: "Vitamin K2", dose: "100mcg", why: "Directs calcium properly, pairs with D3" },
+          { emoji: "⚡", name: "B12", dose: "2000mcg", why: "Energy production — supports this training volume" },
+          { emoji: "🧘", name: "Ashwagandha", dose: "600mg", why: "Cortisol control — high cortisol STALLS fat loss" },
+          { emoji: "🌱", name: "Amazing Grass Greens", dose: "1 serving", why: "Micronutrient base — immune system and recovery" },
+        ]
+      },
+      {
+        time: "Dinner", tag: "evening", tagLabel: "Dinner",
+        items: [
+          { emoji: "🐟", name: "Omega-3", dose: "2 caps (2000mg)", why: "Joint health, inflammation from impact, rotator cuff" },
+          { emoji: "🦐", name: "Astaxanthin", dose: "6mg", why: "Powerful antioxidant — reduces exercise-induced inflammation" },
+          { emoji: "🛡️", name: "NAC", dose: "600mg", why: "Liver support, antioxidant recovery, immune function" },
+          { emoji: "⚗️", name: "Zinc", dose: "50mg", why: "Testosterone support, immunity, recovery — take with food" },
+          { emoji: "🌿", name: "Maca Root", dose: "750mg", why: "Hormonal balance, energy, recovery" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 2 of 3)", why: "Insulin sensitivity — with dinner for nutrient partitioning" },
+        ]
+      },
+      {
+        time: "Bedtime", tag: "bed", tagLabel: "Bedtime",
+        items: [
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 3 of 3)", why: "Completes 1200mg daily target — with small snack if needed" },
+        ]
+      },
+    ]
+  },
+
+  lift: {
+    label: "Lift Only Day",
+    subtitle: "Tue & Thu — Upper or Lower Lift",
+    blocks: [
+      {
+        time: "4:00 AM", tag: "wake", tagLabel: "Wake",
+        items: [
+          { emoji: "💊", name: "EAAs", dose: "1 serving", why: "Pre-lift muscle protection and amino loading" },
+          { emoji: "⚡", name: "Creatine Monohydrate", dose: "5g", why: "Daily saturation — consistency is everything" },
+          { emoji: "🔥", name: "Beta-Alanine", dose: "2g", why: "Endurance buffer for the lifting session" },
+          { emoji: "🫙", name: "L-Carnitine (Liquid)", dose: "300mg", why: "Fat mobilization before fasted training" },
+        ]
+      },
+      {
+        time: "Post-Lift — BREAKFAST", tag: "morning", tagLabel: "Breakfast",
+        items: [
+          { emoji: "🥛", name: "ISO100 Hydrolyzed Protein", dose: "25–40g", why: "First meal of the day — fast absorption for recovery" },
+          { emoji: "☀️", name: "D3 5000 IU", dose: "1 cap", why: "Strength, immunity — take with protein meal" },
+          { emoji: "🦴", name: "Vitamin K2", dose: "100mcg", why: "Calcium direction, bone health" },
+          { emoji: "⚡", name: "B12", dose: "2000mcg", why: "Energy and nervous system support" },
+          { emoji: "🧘", name: "Ashwagandha", dose: "600mg", why: "Cortisol management for fat loss" },
+          { emoji: "🌱", name: "Amazing Grass Greens", dose: "1 serving", why: "Micronutrient base and gut health" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 1 of 3)", why: "With first meal — blood sugar and fat metabolism" },
+        ]
+      },
+      {
+        time: "Dinner", tag: "evening", tagLabel: "Dinner",
+        items: [
+          { emoji: "🐟", name: "Omega-3", dose: "2 caps (2000mg)", why: "Joint health and inflammation management" },
+          { emoji: "🦐", name: "Astaxanthin", dose: "6mg", why: "Antioxidant recovery — take with dietary fat" },
+          { emoji: "🛡️", name: "NAC", dose: "600mg", why: "Liver support and antioxidant function" },
+          { emoji: "⚗️", name: "Zinc", dose: "50mg", why: "Testosterone and immune support with food" },
+          { emoji: "🌿", name: "Maca Root", dose: "750mg", why: "Hormonal balance and energy" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 2 of 3)", why: "With dinner — insulin sensitivity optimization" },
+        ]
+      },
+      {
+        time: "Bedtime", tag: "bed", tagLabel: "Bedtime",
+        items: [
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 3 of 3)", why: "Completes 1200mg — with small snack if needed" },
+        ]
+      },
+    ]
+  },
+
+  mt: {
+    label: "Muay Thai Day",
+    subtitle: "Wed & Sat — Class Only",
+    blocks: [
+      {
+        time: "4:00 AM", tag: "wake", tagLabel: "Wake",
+        items: [
+          { emoji: "💊", name: "EAAs", dose: "1 serving", why: "Lighter stack today — amino protection without full load" },
+          { emoji: "🫙", name: "L-Carnitine (Liquid)", dose: "300mg", why: "Fat mobilization before morning activity" },
+        ]
+      },
+      {
+        time: "30 Min Pre-Class", tag: "pre", tagLabel: "Pre-Class",
+        items: [
+          { emoji: "🔥", name: "Beta-Alanine", dose: "2g", why: "Endurance buffer specifically for Muay Thai cardio output" },
+        ]
+      },
+      {
+        time: "Post-Muay Thai — BREAKFAST", tag: "morning", tagLabel: "Breakfast",
+        items: [
+          { emoji: "🥛", name: "ISO100 Hydrolyzed Protein", dose: "25–40g", why: "First meal — rapid recovery post-class" },
+          { emoji: "⚡", name: "Creatine Monohydrate", dose: "5g", why: "Daily dose — keep saturation consistent" },
+          { emoji: "☀️", name: "D3 5000 IU", dose: "1 cap", why: "Immunity and recovery support" },
+          { emoji: "🦴", name: "Vitamin K2", dose: "100mcg", why: "Pairs with D3 for calcium direction" },
+          { emoji: "⚡", name: "B12", dose: "2000mcg", why: "Energy and red blood cell production" },
+          { emoji: "🧘", name: "Ashwagandha", dose: "600mg", why: "Cortisol management — key for fat loss" },
+          { emoji: "🌱", name: "Amazing Grass Greens", dose: "1 serving", why: "Micronutrient foundation every day" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 1 of 3)", why: "With first meal — blood sugar control" },
+        ]
+      },
+      {
+        time: "Dinner", tag: "evening", tagLabel: "Dinner",
+        items: [
+          { emoji: "🐟", name: "Omega-3", dose: "2 caps (2000mg)", why: "Joint health — shins and knees from kicking" },
+          { emoji: "🦐", name: "Astaxanthin", dose: "6mg", why: "Antioxidant protection from training stress" },
+          { emoji: "🛡️", name: "NAC", dose: "600mg", why: "Liver and immune support" },
+          { emoji: "⚗️", name: "Zinc", dose: "50mg", why: "Recovery and testosterone support" },
+          { emoji: "🌿", name: "Maca Root", dose: "750mg", why: "Energy and hormonal balance" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 2 of 3)", why: "Insulin sensitivity with dinner" },
+        ]
+      },
+      {
+        time: "Bedtime", tag: "bed", tagLabel: "Bedtime",
+        items: [
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 3 of 3)", why: "Complete daily 1200mg dose" },
+        ]
+      },
+    ]
+  },
+
+  rest: {
+    label: "Active Rest Day",
+    subtitle: "Sunday — Walks, Hikes, Climber, Ruck",
+    blocks: [
+      {
+        time: "Morning", tag: "morning", tagLabel: "Morning",
+        items: [
+          { emoji: "⚡", name: "Creatine Monohydrate", dose: "5g", why: "Keep daily saturation — never skip even on rest days" },
+          { emoji: "🌱", name: "Amazing Grass Greens", dose: "1 serving", why: "Micronutrient foundation and gut health" },
+          { emoji: "☀️", name: "D3 5000 IU", dose: "1 cap", why: "Daily immunity and mood support" },
+          { emoji: "🦴", name: "Vitamin K2", dose: "100mcg", why: "Calcium direction with D3" },
+          { emoji: "⚡", name: "B12", dose: "2000mcg", why: "Energy — especially important on active recovery days" },
+          { emoji: "🧘", name: "Ashwagandha", dose: "600mg", why: "Cortisol management critical for fat loss — never skip" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 1 of 3)", why: "With breakfast — insulin and fat metabolism" },
+        ]
+      },
+      {
+        time: "Pre-Activity", tag: "pre", tagLabel: "Pre-Activity",
+        items: [
+          { emoji: "🫙", name: "L-Carnitine (Liquid)", dose: "300mg", why: "Fat burning during Zone 2 ruck/walk/hike" },
+        ]
+      },
+      {
+        time: "Dinner", tag: "evening", tagLabel: "Dinner",
+        items: [
+          { emoji: "🐟", name: "Omega-3", dose: "2 caps (2000mg)", why: "Inflammation management and joint health" },
+          { emoji: "🦐", name: "Astaxanthin", dose: "6mg", why: "Antioxidant recovery — take with dietary fat" },
+          { emoji: "🛡️", name: "NAC", dose: "600mg", why: "Liver and antioxidant support" },
+          { emoji: "⚗️", name: "Zinc", dose: "50mg", why: "Recovery and testosterone — always with food" },
+          { emoji: "🌿", name: "Maca Root", dose: "750mg", why: "Hormonal balance and energy levels" },
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 2 of 3)", why: "With dinner — keeps blood sugar stable overnight" },
+        ]
+      },
+      {
+        time: "Bedtime", tag: "bed", tagLabel: "Bedtime",
+        items: [
+          { emoji: "🌿", name: "Berberine", dose: "400mg (dose 3 of 3)", why: "Final dose — completes daily 1200mg target" },
+        ]
+      },
+    ]
+  }
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+
+let currentDay = 'double';
+let checked = {};
+let notificationsEnabled = false;
+let notifTimers = [];
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+function init() {
+  // Set date
+  const now = new Date();
+  document.getElementById('dateLabel').textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+
+  // Auto-detect day type
+  const dow = now.getDay();
+  if (dow === 1 || dow === 5) setDay('double');
+  else if (dow === 2 || dow === 4) setDay('lift');
+  else if (dow === 3 || dow === 6) setDay('mt');
+  else setDay('rest');
+}
+
+function setDay(type) {
+  currentDay = type;
+  checked = {};
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + type).classList.add('active');
+  renderTimeline();
+  clearNotifTimers();
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+
+function renderTimeline() {
+  const schedule = SCHEDULES[currentDay];
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+
+  let html = '';
+  schedule.blocks.forEach((block, bi) => {
+    html += `
+      <div class="time-block">
+        <div class="time-header">
+          <div class="time-label">${block.time}</div>
+          <div class="time-tag ${block.tag}">${block.tagLabel}</div>
+        </div>
+    `;
+    block.items.forEach((item, ii) => {
+      const id = `${bi}-${ii}`;
+      const isChecked = checked[id];
+      html += `
+        <div class="supp-card ${isChecked ? 'checked' : ''}" onclick="toggleItem('${id}')" id="card-${id}">
+          <div class="check-circle">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2.5 7L5.5 10L11.5 4" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="supp-emoji">${item.emoji}</div>
+          <div class="supp-info">
+            <div class="supp-name">${item.name}</div>
+            <div class="supp-dose">${item.dose}</div>
+            <div class="supp-why">${item.why}</div>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  });
+
+  timeline.innerHTML = html;
+  updateProgress();
+}
+
+function updateProgress() {
+  const schedule = SCHEDULES[currentDay];
+  let total = 0, done = 0;
+  schedule.blocks.forEach((block, bi) => {
+    block.items.forEach((item, ii) => {
+      total++;
+      if (checked[`${bi}-${ii}`]) done++;
+    });
+  });
+
+  document.getElementById('progressCount').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = total ? `${(done / total) * 100}%` : '0%';
+
+  const banner = document.getElementById('completeBanner');
+  if (done === total && total > 0) {
+    banner.classList.add('show');
+    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function toggleItem(id) {
+  checked[id] = !checked[id];
+  const card = document.getElementById('card-' + id);
+  card.classList.toggle('checked', checked[id]);
+  updateProgress();
+}
+
+function resetDay() {
+  checked = {};
+  renderTimeline();
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────────────────────
+
+async function toggleNotifications() {
+  if (notificationsEnabled) {
+    notificationsEnabled = false;
+    clearNotifTimers();
+    document.getElementById('notifyBtn').textContent = 'Enable';
+    document.getElementById('notifyBtn').classList.remove('enabled');
+    return;
+  }
+
+  if (!('Notification' in window)) {
+    showAlert('Notifications Not Supported', 'Your browser does not support notifications. Try Chrome on Android for full support.');
+    return;
+  }
+
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    notificationsEnabled = true;
+    document.getElementById('notifyBtn').textContent = 'ON ✓';
+    document.getElementById('notifyBtn').classList.add('enabled');
+    scheduleNotifications();
+    showAlert('🔔 Alerts Enabled!', 'You\'ll get reminders at each supplement window. Keep this page open or pinned for best results.');
+  } else {
+    showAlert('Permission Denied', 'Enable notifications in your browser settings, then try again.');
+  }
+}
+
+function scheduleNotifications() {
+  clearNotifTimers();
+  const schedule = SCHEDULES[currentDay];
+  const now = new Date();
+
+  // Map time labels to today's Date objects
+  const timeMap = {
+    '4:00 AM': [4, 0],
+    'During Lift': [5, 15],
+    '~5:50 AM — In Car': [5, 50],
+    'Post-Muay Thai — BREAKFAST': [8, 0],
+    'Post-Lift — BREAKFAST': [6, 30],
+    '30 Min Pre-Class': [6, 0],
+    'Morning': [7, 0],
+    'Pre-Activity': [9, 0],
+    'Dinner': [18, 30],
+    'Bedtime': [21, 30],
+  };
+
+  schedule.blocks.forEach(block => {
+    const tArr = timeMap[block.time];
+    if (!tArr) return;
+
+    const target = new Date(now);
+    target.setHours(tArr[0], tArr[1], 0, 0);
+
+    const delay = target - now;
+    if (delay < 0) return; // Already passed
+
+    const names = block.items.map(i => `${i.emoji} ${i.name} (${i.dose})`).join('\n');
+    const t = setTimeout(() => {
+      if (notificationsEnabled) {
+        new Notification(`⏰ STACK — ${block.tagLabel.toUpperCase()}`, {
+          body: names,
+          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">💊</text></svg>',
+          badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>',
+          vibrate: [200, 100, 200],
+          tag: block.time
+        });
+        // Also show in-app alert
+        showAlert(`⏰ ${block.tagLabel.toUpperCase()} TIME`, names);
+      }
+    }, delay);
+    notifTimers.push(t);
+  });
+}
+
+function clearNotifTimers() {
+  notifTimers.forEach(t => clearTimeout(t));
+  notifTimers = [];
+}
+
+// ─── ALERT ───────────────────────────────────────────────────────────────────
+
+function showAlert(title, body) {
+  document.getElementById('alertTitle').textContent = title;
+  document.getElementById('alertBody').innerHTML = body.replace(/\n/g, '<br>');
+  const popup = document.getElementById('alertPopup');
+  popup.classList.add('show');
+  setTimeout(() => popup.classList.remove('show'), 8000);
+}
+
+function closeAlert() {
+  document.getElementById('alertPopup').classList.remove('show');
+}
+
+// ─── START ───────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
